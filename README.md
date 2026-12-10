@@ -270,7 +270,7 @@
 ### 10-1. 使用技術
 
 -  開発言語：Ruby 3.4.13
--  フレームワーク：Ruby on Rails 7.2.3.2（7.2.4 への更新、8.1 へのアップグレードを予定）
+-  フレームワーク：Ruby on Rails 7.2.4（8.1 へのアップグレードを予定）
 -  データベース：PostgreSQL 15
 -  デプロイ先：Render
 -  開発環境：Docker
@@ -281,7 +281,7 @@
    -  招待メール：devise_invitable
    -  Devise の日本語化：devise-i18n
    -  CSV 名簿の読み込み：csv
-   -  テスト：RSpec、FactoryBot
+   -  テスト：RSpec、FactoryBot、SimpleCov（カバレッジ測定）
    -  コード品質：RuboCop（ルール：rubocop-rails-omakase）
    -  CI：GitHub Actions（RuboCop、JavaScript の脆弱性チェック。RSpec の自動実行は今後設定予定）
    -  検索機能：Ransack【MVP版で追加実装予定】
