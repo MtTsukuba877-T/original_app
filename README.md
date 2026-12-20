@@ -283,7 +283,7 @@
    -  CSV 名簿の読み込み：csv
    -  テスト：RSpec、FactoryBot、SimpleCov（カバレッジ測定）
    -  コード品質：RuboCop（ルール：rubocop-rails-omakase）
-   -  CI：GitHub Actions（RuboCop、JavaScript の脆弱性チェック。RSpec の自動実行は今後設定予定）
+   -  CI：GitHub Actions（RSpec、RuboCop、JavaScript の脆弱性チェック。Brakeman は Rails 8.1 へのアップグレード後に追加予定）
    -  検索機能：Ransack【MVP版で追加実装予定】
    -  ページネーション：kaminari【MVP版で追加実装予定】
    -  権限別設定：Pundit【MVP版で追加実装予定】
