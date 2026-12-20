@@ -7,7 +7,8 @@ on:
 
 jobs:
   scan_ruby:
-    # 一時無効化: Rails 7.2 EOL 対応(Phase 7 で再有効化予定)
+    # 一時無効化: Rails 7.2 のサポート終了の警告（EOLRails）で失敗するため
+    # #159（Rails 8.1 へのアップグレード）の後に、bundle exec brakeman --no-pager で再有効化する予定
     if: false
     runs-on: ubuntu-latest
 
@@ -56,13 +57,12 @@ jobs:
         run: bin/rubocop -f github
 
   test:
-    # 一時無効化: db/schema.rb 未生成のため(Issue #9 完了後に再有効化予定)
-    if: false
     runs-on: ubuntu-latest
-      
+
     services:
       postgres:
-        image: postgres
+        # 開発環境（docker compose の db）と同じ版にそろえる
+        image: postgres:15
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -76,10 +76,15 @@ jobs:
       #     - 6379:6379
       #   options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
 
-    steps:
-      - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y google-chrome-stable curl libjemalloc2 libvips postgresql-client
+    env:
+      RAILS_ENV: test
+      # DB の名前（app_test）は config/database.yml から取られる
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      # REDIS_URL: redis://localhost:6379/0
 
+    # system spec を追加するときは、Chrome のインストールと、
+    # 失敗した system spec のスクリーンショットを残すステップを足す（#63 の PR を参照）
+    steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -89,17 +94,11 @@ jobs:
           ruby-version: .ruby-version
           bundler-cache: true
 
-      - name: Run tests
-        env:
-          RAILS_ENV: test
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432
-          # REDIS_URL: redis://localhost:6379/0
-        run: bin/rails db:test:prepare test test:system
+      - name: Prepare database
+        run: bin/rails db:test:prepare
 
-      - name: Keep screenshots from failed system tests
-        uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: screenshots
-          path: ${{ github.workspace }}/tmp/screenshots
-          if-no-files-found: ignore
+      - name: Build Tailwind CSS
+        run: bin/rails tailwindcss:build
+
+      - name: Run tests
+        run: bundle exec rspec
