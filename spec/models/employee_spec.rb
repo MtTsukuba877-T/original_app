@@ -119,6 +119,12 @@ RSpec.describe Employee, type: :model do
         expect(employee.errors[:email]).to include("is invalid")
       end
 
+      it "255文字の場合は valid (境界値)" do
+        long_email = "#{'a' * 243}@example.com"  # 243 + 12 = 255文字
+        employee = build(:employee, email: long_email)
+        expect(employee).to be_valid
+      end
+
       it "255文字を超える場合は invalid" do
         long_email = "#{'a' * 244}@example.com"  # 244 + 12 = 256文字
         employee = build(:employee, email: long_email)
@@ -194,6 +200,39 @@ RSpec.describe Employee, type: :model do
           expect(employee.errors[:password]).to include("は半角英数字混在で入力してください")
         end
       end
+
+      context "新規作成の場合" do
+        it "nil の場合は invalid" do
+          employee = build(:employee, password: nil)
+          expect(employee).to be_invalid
+          expect(employee.errors[:password]).to include("can't be blank")
+        end
+      end
+
+      context "登録済みの受検者で、空欄を入力した場合" do
+        # create した employee には、入力したパスワードが残っている。
+        # 画面からの操作と同じ状態にするため、DB から取り出し直す。
+        let(:employee) { Employee.find(create(:employee).id) }
+
+        before { employee.password = "" }
+
+        it "context を指定しない保存では valid（空欄は「変更なし」として扱われる）" do
+          expect(employee).to be_valid
+        end
+
+        it "パスワード変更画面での保存（on: :password_change）では invalid" do
+          expect(employee.valid?(:password_change)).to be(false)
+          expect(employee.errors[:password]).to include("can't be blank")
+        end
+      end
+
+      context "確認用のパスワードが一致しない場合" do
+        it "invalid" do
+          employee = build(:employee, password: "abcde123", password_confirmation: "abcde124")
+          expect(employee).to be_invalid
+          expect(employee.errors[:password_confirmation]).to include("doesn't match Password")
+        end
+      end
     end
 
     describe "company (belongs_to)" do
@@ -202,6 +241,37 @@ RSpec.describe Employee, type: :model do
         expect(employee).to be_invalid
         expect(employee.errors[:company]).to include("must exist")
       end
+    end
+  end
+
+  describe "認証（has_secure_password）" do
+    let(:employee) { create(:employee, password: "abcde123") }
+
+    it "正しいパスワードの場合は、その受検者を返すこと" do
+      expect(employee.authenticate("abcde123")).to eq(employee)
+    end
+
+    it "間違ったパスワードの場合は、false を返すこと" do
+      expect(employee.authenticate("abcde124")).to be(false)
+    end
+
+    it "パスワードが平文ではなく、bcrypt で変換されて保存されること" do
+      digest = employee.reload.password_digest
+
+      expect(digest).not_to include("abcde123")
+      expect(BCrypt::Password.new(digest).is_password?("abcde123")).to be(true)
+    end
+  end
+
+  describe "#password_change_required?" do
+    it "初期パスワードのまま（password_changed_at が nil）の場合は true を返すこと" do
+      employee = build(:employee, password_changed_at: nil)
+      expect(employee.password_change_required?).to be(true)
+    end
+
+    it "パスワードを変更済みの場合は false を返すこと" do
+      employee = build(:employee, :password_changed)
+      expect(employee.password_change_required?).to be(false)
     end
   end
 
